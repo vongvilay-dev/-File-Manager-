@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="lo" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ແອັບຈັດການໄຟລ - File Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Lao:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Noto Sans Lao', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-app: #0b0f17;
+      --bg-panel: #111827;
+      --bg-elevated: #1f2937;
+      --bg-hover: #283548;
+      --border-subtle: #263244;
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+    }
+
+    [data-theme="obsidian"] {
+      --bg-app: #09090b;
+      --bg-panel: #121216;
+      --bg-elevated: #1c1c22;
+      --bg-hover: #26262e;
+      --border-subtle: #2a2a35;
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --accent: #a78bfa;
+      --accent-soft: rgba(167, 139, 250, 0.16);
+    }
+
+    [data-theme="emerald"] {
+      --bg-app: #071210;
+      --bg-panel: #0d1f1b;
+      --bg-elevated: #142d27;
+      --bg-hover: #1c3c34;
+      --border-subtle: #1f443b;
+      --text-primary: #ecfdf5;
+      --text-secondary: #86b3a5;
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.16);
+    }
+
+    [data-theme="amber"] {
+      --bg-app: #120e09;
+      --bg-panel: #1b150e;
+      --bg-elevated: #282016;
+      --bg-hover: #352a1d;
+      --border-subtle: #3d3021;
+      --text-primary: #fef3c7;
+      --text-secondary: #c2ad8c;
+      --accent: #fbbf24;
+      --accent-soft: rgba(251, 191, 36, 0.16);
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Noto Sans Lao', 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .panel-bg { background-color: var(--bg-panel); }
+    .elevated-bg { background-color: var(--bg-elevated); }
+    .hover-bg:hover { background-color: var(--bg-hover); }
+    .border-sub { border-color: var(--border-subtle); }
+    .text-sec { color: var(--text-secondary); }
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft { background-color: var(--accent-soft); }
+
+    .drag-over {
+      outline: 2px dashed var(--accent);
+      outline-offset: -2px;
+      background-color: var(--accent-soft) !important;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none" data-theme="slate">
+  <!-- Top Header -->
+  <header class="panel-bg border-b border-sub px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="toggleSidebarBtn" class="lg:hidden p-2.5 rounded-xl elevated-bg hover-bg border border-sub" aria-label="ເປີດ/ປິດແຖບຂ້າງ">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div class="w-10 h-10 rounded-xl accent-soft flex items-center justify-center border border-sub shrink-0">
+        <svg class="w-5 h-5 accent-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-bold truncate">ແອັບຈັດການໄຟລ</h1>
+        <div class="flex items-center gap-2 text-xs text-sec">
+          <span id="modeBadge" class="px-2 py-0.5 rounded-full elevated-bg border border-sub font-medium">ໂໝດຈຳລອງ (IndexedDB)</span>
+          <span id="quotaText" class="hidden sm:inline truncate">ກຳລັງໂຫຼດພື້ນທີ່...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- Direct OS Folder Picker -->
+      <button id="connectOsBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold accent-bg text-slate-950 hover:opacity-90 transition flex items-center gap-2 shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
+        </svg>
+        <span>ເຊື່ອມຕໍ່ໂຟນເດີເຄື່ອງ</span>
+      </button>
+
+      <button id="switchVirtualBtn" class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm elevated-bg hover-bg border border-sub transition">
+        ກັບໄປໂໝດຈຳລອງ
+      </button>
+
+      <!-- Theme Switcher -->
+      <div class="flex items-center gap-1 p-1 rounded-xl elevated-bg border border-sub" title="ປ່ຽນຮູບແບບສີມືດ">
+        <button data-theme-btn="slate" class="w-6 h-6 rounded-lg bg-sky-400/90 ring-2 ring-white/80" title="Slate"></button>
+        <button data-theme-btn="obsidian" class="w-6 h-6 rounded-lg bg-violet-400/90 opacity-75 hover:opacity-100" title="Obsidian"></button>
+        <button data-theme-btn="emerald" class="w-6 h-6 rounded-lg bg-emerald-400/90 opacity-75 hover:opacity-100" title="Emerald"></button>
+        <button data-theme-btn="amber" class="w-6 h-6 rounded-lg bg-amber-400/90 opacity-75 hover:opacity-100" title="Amber"></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Status Banner -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex min-h-0 relative">
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar Folder Tree -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 max-w-[85vw] panel-bg border-r border-sub flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-3 border-b border-sub flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-sec">ໂຄງສ້າງໂຟນເດີ</span>
+        <button id="refreshBtn" class="p-1.5 rounded-lg elevated-bg hover-bg border border-sub text-xs flex items-center gap-1" title="ໂຫຼດຂໍ້ມູນໃໝ່">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+      <div id="folderTree" class="flex-1 overflow-y-auto p-2 space-y-1 text-sm"></div>
+      <div class="p-3 border-t border-sub text-xs text-sec space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span>ພື້ນທີ່ເກັບຂໍ້ມູນ</span>
+          <span id="quotaPct" class="font-semibold text-gray-200">0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full elevated-bg overflow-hidden">
+          <div id="quotaBar" class="h-full accent-bg transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="quotaDetail" class="text-[11px] truncate">ກຳລັງກວດສອບ...</p>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Toolbar -->
+      <div class="panel-bg border-b border-sub px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="newFolderBtn" class="px-3 py-2 rounded-xl text-xs sm:text-sm elevated-bg hover-bg border border-sub flex items-center gap-1.5 transition">
+            <span>+ ສ້າງໂຟນເດີ</span>
+          </button>
+          <button id="newFileBtn" class="px-3 py-2 rounded-xl text-xs sm:text-sm elevated-bg hover-bg border border-sub flex items-center gap-1.5 transition">
+            <span>+ ສ້າງໄຟລຂໍ້ຄວາມ</span>
+          </button>
+          <label class="px-3 py-2 rounded-xl text-xs sm:text-sm elevated-bg hover-bg border border-sub flex items-center gap-1.5 transition cursor-pointer">
+            <span>ອັບໂຫຼດໄຟລ</span>
+            <input id="uploadInput" type="file" multiple class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-[200px]">
+          <!-- Search -->
+          <div class="relative flex-1 sm:w-60">
+            <input id="searchInput" type="search" placeholder="ຄົ້ນຫາໄຟລ ຫຼື ໂຟນເດີ..." class="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm elevated-bg border border-sub focus:outline-none focus:ring-2 focus:ring-sky-400/50" />
+            <svg class="w-4 h-4 text-sec absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+            </svg>
+          </div>
+
+          <!-- View Toggle -->
+          <div class="flex items-center p-1 rounded-xl elevated-bg border border-sub">
+            <button id="gridViewBtn" class="p-1.5 rounded-lg accent-soft accent-text" title="ມຸມມອງຕາຕະລາງ">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              </svg>
+            </button>
+            <button id="listViewBtn" class="p-1.5 rounded-lg text-sec hover:text-white" title="ມຸມມອງລາຍການ">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Breadcrumb Bar -->
+      <div class="px-3 sm:px-5 py-2 border-b border-sub flex items-center justify-between gap-2 text-xs sm:text-sm overflow-x-auto">
+        <nav id="breadcrumb" class="flex items-center gap-1 whitespace-nowrap"></nav>
+        <span id="itemCount" class="text-xs text-sec shrink-0">0 ລາຍການ</span>
+      </div>
+
+      <!-- Dropzone / Entries Container -->
+      <div id="dropZone" class="flex-1 p-3 sm:p-5 overflow-y-auto">
+        <div id="entriesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3"></div>
+        <div id="emptyState" class="hidden h-full min-h-[260px] flex flex-col items-center justify-center text-center p-6 rounded-2xl border border-dashed border-sub">
+          <svg class="w-12 h-12 text-sec mb-3 opacity-70" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+          </svg>
+          <p class="font-semibold text-sm sm:text-base">ໂຟນເດີນີ້ຍັງບໍ່ມີໄຟລ</p>
+          <p class="text-xs text-sec mt-1">ລາກໄຟລມາວາງທີ່ນີ້, ອັບໂຫຼດ ຫຼື ສ້າງໂຟນເດີໃໝ່</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div id="modalBackdrop" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <!-- Input Modal (Create Folder / Create File / Rename) -->
+    <div id="inputModal" class="hidden panel-bg border border-sub rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <h3 id="inputModalTitle" class="text-base font-bold">ຫົວຂໍ້</h3>
+      <div class="space-y-2">
+        <label id="inputModalLabel" class="text-xs text-sec block">ຊື່</label>
+        <input id="inputModalField" type="text" class="w-full px-3.5 py-2.5 rounded-xl elevated-bg border border-sub text-sm focus:outline-none focus:ring-2 focus:ring-sky-400/50" />
+      </div>
+      <div id="fileContentWrapper" class="hidden space-y-2">
+        <label class="text-xs text-sec block">ເນື້ອຫາເບື້ອງຕົ້ນ</label>
+        <textarea id="fileContentField" rows="5" class="w-full px-3.5 py-2.5 rounded-xl elevated-bg border border-sub text-sm font-mono focus:outline-none focus:ring-2 focus:ring-sky-400/50"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="inputModalCancel" class="px-4 py-2 rounded-xl text-sm elevated-bg hover-bg border border-sub">ຍົກເລີກ</button>
+        <button id="inputModalConfirm" class="px-4 py-2 rounded-xl text-sm font-semibold accent-bg text-slate-950">ຢືນຢັນ</button>
+      </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div id="confirmModal" class="hidden panel-bg border border-sub rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-rose-400">ຢືນຢັນການລົບ</h3>
+      <p id="confirmModalText" class="text-sm text-sec"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirmCancel" class="px-4 py-2 rounded-xl text-sm elevated-bg hover-bg border border-sub">ຍົກເລີກ</button>
+        <button id="confirmDelete" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-500 text-white hover:bg-rose-600">ລົບອອກ</button>
+      </div>
+    </div>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="hidden panel-bg border border-sub rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-sub flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="previewTitle" class="font-bold text-sm sm:text-base truncate"></h3>
+          <p id="previewMeta" class="text-xs text-sec"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="previewSaveBtn" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold accent-bg text-slate-950">ບັນທຶກ</button>
+          <button id="previewDownloadBtn" class="px-3 py-1.5 rounded-xl text-xs elevated-bg hover-bg border border-sub">ດາວໂຫຼດ</button>
+          <button id="previewCloseBtn" class="px-3 py-1.5 rounded-xl text-xs elevated-bg hover-bg border border-sub">ປິດ</button>
+        </div>
+      </div>
+      <div id="previewBody" class="flex-1 overflow-auto p-4 bg-black/20"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Application State & IndexedDB Virtual File System
+    // =========================================================================
+    const DB_NAME = 'LaoFileManagerVFS';
+    const STORE_NAME = 'entries';
+
+    const state = {
+      mode: 'virtual', // 'virtual' | 'os'
+      osRootHandle: null,
+      currentPath: [], // array of folder names from root
+      entries: [],
+      viewMode: 'grid', // 'grid' | 'list'
+      searchQuery: '',
+      draggedEntry: null,
+      previewEntry: null,
+      modalAction: null,
+      deleteTarget: null,
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'border-sky-500/40 text-sky-200',
+        success: 'border-emerald-500/40 text-emerald-200',
+        error: 'border-rose-500/40 text-rose-200',
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl panel-bg border ${colors[type] || colors.info} shadow-xl text-xs sm:text-sm flex items-center justify-between gap-3`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 250ms ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatSize(bytes) {
+      if (bytes == null || isNaN(bytes)) return '-';
+      if (bytes === 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function formatDate(ts) {
+      if (!ts) return '-';
+      try {
+        return new Date(ts).toLocaleString('lo-LA', { dateStyle: 'short', timeStyle: 'short' });
+      } catch {
+        return new Date(ts).toLocaleDateString();
+      }
+    }
+
+    function getExtension(name) {
+      const idx = name.lastIndexOf('.');
+      return idx > 0 ? name.slice(idx + 1).toLowerCase() : '';
+    }
+
+    // IndexedDB Helper
+    function openVfsDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            const store = db.createObjectStore(STORE_NAME, { keyPath: 'path' });
+            store.createIndex('parentPath', 'parentPath', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function seedDefaultVfsIfEmpty() {
+      try {
+        const db = await openVfsDb();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const countReq = store.count();
+        await new Promise((res, rej) => {
+          countReq.onsuccess = res;
+          countReq.onerror = rej;
+        });
+
+        if (countReq.result === 0) {
+          const now = Date.now();
+          const samples = [
+            { path: '/ເອກະສານ', parentPath: '/', name: 'ເອກະສານ', kind: 'directory', size: 0, updatedAt: now },
+            { path: '/ຮູບພາບ', parentPath: '/', name: 'ຮູບພາບ', kind: 'directory', size: 0, updatedAt: now },
+            {
+              path: '/ຍິນດີຕ້ອນຮັບ.txt',
+              parentPath: '/',
+              name: 'ຍິນດີຕ້ອນຮັບ.txt',
+              kind: 'file',
+              mime: 'text/plain',
+              content: 'ສະບາຍດີ! ນີ້ແມ່ນແອັບຈັດການໄຟລ (File Manager).\nທ່ານສາມາດເຊື່ອມຕໍ່ໂຟນເດີຈາກຄອມພິວເຕີ ຫຼື ໃຊ້ງານໃນໂໝດຈຳລອງໄດ້.',
+              updatedAt: now,
+            },
+            {
+              path: '/ເອກະສານ/ຂໍ້ມູນ.json',
+              parentPath: '/ເອກະສານ',
+              name: 'ຂໍ້ມູນ.json',
+              kind: 'file',
+              mime: 'application/json',
+              content: JSON.stringify({ app: 'ແອັບຈັດການໄຟລ', language: 'lo', status: 'ready' }, null, 2),
+              updatedAt: now,
+            },
+            {
+              path: '/ເອກະສານ/ລາຍການ.csv',
+              parentPath: '/ເອກະສານ',
+              name: 'ລາຍການ.csv',
+              kind: 'file',
+              mime: 'text/csv',
+              content: 'ຊື່,ປະເພດ,ສະຖານະ\nໄຟລ 1,ເອກະສານ,ສຳເລັດ\nໄຟລ 2,ຮູບພາບ,ລໍຖ້າ',
+              updatedAt: now,
+            },
+          ];
+          for (const item of samples) {
+            item.size = item.kind === 'file' ? new Blob([item.content || '']).size : 0;
+            store.put(item);
+          }
+        }
+        await new Promise((res, rej) => {
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        });
+      } catch (err) {
+        console.error('Seed VFS error:', err);
+      }
+    }
+
+    function currentParentPath() {
+      return state.currentPath.length ? '/' + state.currentPath.join('/') : '/';
+    }
+
+    function buildEntryPath(parent, name) {
+      return parent === '/' ? `/${name}` : `${parent}/${name}`;
+    }
+
+    // =========================================================================
+    // File System Operations (OS API + Virtual Fallback)
+    // =========================================================================
+    async function resolveOsDirHandle(pathSegments) {
+      let handle = state.osRootHandle;
+      for (const seg of pathSegments) {
+        handle = await handle.getDirectoryHandle(seg);
+      }
+      return handle;
+    }
+
+    async function loadDirectory() {
+      try {
+        if (state.mode === 'os' && state.osRootHandle) {
+          const dirHandle = await resolveOsDirHandle(state.currentPath);
+          const items = [];
+          for await (const [name, handle] of dirHandle.entries()) {
+            let size = 0;
+            let updatedAt = 0;
+            let mime = '';
+            if (handle.kind === 'file') {
+              try {
+                const file = await handle.getFile();
+                size = file.size;
+                updatedAt = file.lastModified;
+                mime = file.type;
+              } catch {}
+            }
+            items.push({ name, kind: handle.kind, size, updatedAt, mime, handle });
+          }
+          items.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, 'lo') : a.kind === 'directory' ? -1 : 1));
+          state.entries = items;
+        } else {
+          const db = await openVfsDb();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const index = tx.objectStore(STORE_NAME).index('parentPath');
+          const parent = currentParentPath();
+          const items = await new Promise((resolve, reject) => {
+            const req = index.getAll(parent);
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+          items.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, 'lo') : a.kind === 'directory' ? -1 : 1));
+          state.entries = items;
+        }
+        renderEntries();
+        renderBreadcrumb();
+        await renderFolderTree();
+        await updateQuota();
+      } catch (err) {
+        console.error(err);
+        showToast('ບໍ່ສາມາດໂຫຼດເນື້ອຫາໂຟນເດີໄດ້: ' + err.message, 'error');
+      }
+    }
+
+    async function renderFolderTree() {
+      const treeEl = document.getElementById('folderTree');
+      const rootLabel = state.mode === 'os' && state.osRootHandle ? state.osRootHandle.name : 'ໂຟນເດີຫຼັກ (VFS)';
+      const isRootActive = state.currentPath.length === 0;
+
+      let html = `
+        <button data-tree-path="" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left transition ${isRootActive ? 'accent-soft accent-text font-semibold' : 'hover-bg'}">
+          <span>📁</span>
+          <span class="truncate">${escapeHtml(rootLabel)}</span>
+        </button>
+      `;
+
+      if (state.mode === 'virtual') {
+        const db = await openVfsDb();
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const all = await new Promise((res, rej) => {
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => rej(req.error);
+        });
+        const dirs = all.filter((e) => e.kind === 'directory').sort((a, b) => a.path.localeCompare(b.path, 'lo'));
+        for (const d of dirs) {
+          const segs = d.path.split('/').filter(Boolean);
+          const depth = segs.length;
+          const active = JSON.stringify(segs) === JSON.stringify(state.currentPath);
+          html += `
+            <button data-tree-path="${escapeHtml(segs.join('/'))}" style="padding-left: ${depth * 14 + 10}px" class="w-full flex items-center gap-2 pr-2.5 py-1.5 rounded-xl text-left text-xs sm:text-sm transition ${active ? 'accent-soft accent-text font-semibold' : 'hover-bg text-sec'}">
+              <span>📂</span>
+              <span class="truncate">${escapeHtml(d.name)}</span>
+            </button>
+          `;
+        }
+      } else if (state.osRootHandle) {
+        const dirHandle = await resolveOsDirHandle(state.currentPath);
+        for await (const [name, handle] of dirHandle.entries()) {
+          if (handle.kind === 'directory') {
+            const nextSegs = [...state.currentPath, name];
+            html += `
+              <button data-tree-path="${escapeHtml(nextSegs.join('/'))}" style="padding-left: 24px" class="w-full flex items-center gap-2 pr-2.5 py-1.5 rounded-xl text-left text-xs sm:text-sm hover-bg text-sec">
+                <span>📂</span>
+                <span class="truncate">${escapeHtml(name)}</span>
+              </button>
+            `;
+          }
+        }
+      }
+
+      treeEl.innerHTML = html;
+      treeEl.querySelectorAll('[data-tree-path]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const raw = btn.getAttribute('data-tree-path');
+          state.currentPath = raw ? raw.split('/') : [];
+          closeSidebarMobile();
+          loadDirectory();
+        });
+      });
+    }
+
+    function renderBreadcrumb() {
+      const nav = document.getElementById('breadcrumb');
+      const rootName = state.mode === 'os' && state.osRootHandle ? state.osRootHandle.name : 'ຫຼັກ';
+      let html = `<button data-crumb="" class="px-2 py-1 rounded-lg hover-bg font-medium accent-text">${escapeHtml(rootName)}</button>`;
+      state.currentPath.forEach((seg, idx) => {
+        const slice = state.currentPath.slice(0, idx + 1).join('/');
+        html += `<span class="text-sec">/</span><button data-crumb="${escapeHtml(slice)}" class="px-2 py-1 rounded-lg hover-bg font-medium">${escapeHtml(seg)}</button>`;
+      });
+      nav.innerHTML = html;
+      nav.querySelectorAll('[data-crumb]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const raw = btn.getAttribute('data-crumb');
+          state.currentPath = raw ? raw.split('/') : [];
+          loadDirectory();
+        });
+      });
+    }
+
+    function renderEntries() {
+      const container = document.getElementById('entriesContainer');
+      const empty = document.getElementById('emptyState');
+      const countEl = document.getElementById('itemCount');
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = q ? state.entries.filter((e) => e.name.toLowerCase().includes(q)) : state.entries;
+      countEl.textContent = `${filtered.length} ລາຍການ`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      if (state.viewMode === 'grid') {
+        container.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3';
+        container.innerHTML = filtered
+          .map((entry, idx) => {
+            const isDir = entry.kind === 'directory';
+            const icon = isDir ? '📁' : getFileEmoji(entry.name);
+            return `
+              <div data-idx="${idx}" draggable="true" class="entry-card group panel-bg border border-sub rounded-2xl p-3 flex flex-col justify-between gap-2 hover-bg transition cursor-pointer relative">
+                <div class="flex items-start justify-between">
+                  <span class="text-3xl leading-none">${icon}</span>
+                  <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                    <button data-action="rename" data-idx="${idx}" class="p-1.5 rounded-lg elevated-bg hover:bg-sky-500/20 text-xs" title="ປ່ຽນຊື່">✏️</button>
+                    <button data-action="delete" data-idx="${idx}" class="p-1.5 rounded-lg elevated-bg hover:bg-rose-500/20 text-xs" title="ລົບ">🗑️</button>
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs sm:text-sm font-medium truncate" title="${escapeHtml(entry.name)}">${escapeHtml(entry.name)}</p>
+                  <p class="text-[11px] text-sec truncate">${isDir ? 'ໂຟນເດີ' : formatSize(entry.size)}</p>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      } else {
+        container.className = 'flex flex-col gap-1.5';
+        container.innerHTML = filtered
+          .map((entry, idx) => {
+            const isDir = entry.kind === 'directory';
+            const icon = isDir ? '📁' : getFileEmoji(entry.name);
+            return `
+              <div data-idx="${idx}" draggable="true" class="entry-card panel-bg border border-sub rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 hover-bg transition cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <span class="text-xl shrink-0">${icon}</span>
+                  <span class="text-sm font-medium truncate">${escapeHtml(entry.name)}</span>
+                </div>
+                <div class="hidden md:block text-xs text-sec w-24 text-right">${isDir ? 'ໂຟນເດີ' : formatSize(entry.size)}</div>
+                <div class="hidden sm:block text-xs text-sec w-36 text-right">${formatDate(entry.updatedAt)}</div>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${!isDir ? `<button data-action="download" data-idx="${idx}" class="px-2 py-1 rounded-lg elevated-bg text-xs" title="ດາວໂຫຼດ">⬇️</button>` : ''}
+                  <button data-action="rename" data-idx="${idx}" class="px-2 py-1 rounded-lg elevated-bg text-xs" title="ປ່ຽນຊື່">✏️</button>
+                  <button data-action="delete" data-idx="${idx}" class="px-2 py-1 rounded-lg elevated-bg text-xs" title="ລົບ">🗑️</button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Bind interactions
+      container.querySelectorAll('.entry-card').forEach((card) => {
+        const idx = Number(card.getAttribute('data-idx'));
+        const entry = filtered[idx];
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-action]')) return;
+          openEntry(entry);
+        });
+
+        card.addEventListener('dragstart', (e) => {
+          state.draggedEntry = entry;
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        if (entry.kind === 'directory') {
+          card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            card.classList.add('drag-over');
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+          card.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.remove('drag-over');
+            if (state.draggedEntry && state.draggedEntry.name !== entry.name) {
+              await moveEntryToFolder(state.draggedEntry, entry.name);
+              state.draggedEntry = null;
+            }
+          });
+        }
+      });
+
+      container.querySelectorAll('[data-action]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.getAttribute('data-idx'));
+          const entry = filtered[idx];
+          const action = btn.getAttribute('data-action');
+          if (action === 'rename') openRenameModal(entry);
+          if (action === 'delete') openDeleteModal(entry);
+          if (action === 'download') downloadEntry(entry);
+        });
+      });
+    }
+
+    function getFileEmoji(name) {
+      const ext = getExtension(name);
+      if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return '🖼️';
+      if (['json', 'js', 'ts', 'html', 'css', 'py', 'md'].includes(ext)) return '💻';
+      if (['csv', 'xls', 'xlsx'].includes(ext)) return '📊';
+      if (['pdf'].includes(ext)) return '📕';
+      return '📄';
+    }
+
+    async function openEntry(entry) {
+      if (entry.kind === 'directory') {
+        state.currentPath.push(entry.name);
+        state.searchQuery = '';
+        document.getElementById('searchInput').value = '';
+        await loadDirectory();
+        return;
+      }
+
+      const ext = getExtension(entry.name);
+      const modal = document.getElementById('previewModal');
+      const title = document.getElementById('previewTitle');
+      const meta = document.getElementById('previewMeta');
+      const body = document.getElementById('previewBody');
+      const saveBtn = document.getElementById('previewSaveBtn');
+
+      state.previewEntry = entry;
+      title.textContent = entry.name;
+      meta.textContent = `${formatSize(entry.size)} • ${formatDate(entry.updatedAt)}`;
+      saveBtn.classList.add('hidden');
+
+      let blobOrFile = null;
+      if (state.mode === 'os' && entry.handle) {
+        blobOrFile = await entry.handle.getFile();
+      } else {
+        const db = await openVfsDb();
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const record = await new Promise((res, rej) => {
+          const req = tx.objectStore(STORE_NAME).get(entry.path);
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        });
+        blobOrFile = new Blob([record?.content ?? ''], { type: record?.mime || 'text/plain' });
+      }
+
+      if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
+        const url = URL.createObjectURL(blobOrFile);
+        body.innerHTML = `<div class="flex justify-center"><img src="${url}" alt="${escapeHtml(entry.name)}" class="max-h-[65vh] rounded-xl object-contain" /></div>`;
+      } else if (['csv'].includes(ext)) {
+        const text = await blobOrFile.text();
+        const rows = text.split(/\r?\n/).filter(Boolean).map((r) => r.split(','));
+        const tableHtml = rows
+          .map((r, i) => `<tr>${r.map((c) => `<${i === 0 ? 'th' : 'td'} class="border border-sub px-3 py-1.5 text-xs text-left">${escapeHtml(c)}</${i === 0 ? 'th' : 'td'}>`).join('')}</tr>`)
+          .join('');
+        body.innerHTML = `<div class="overflow-x-auto"><table class="w-full border-collapse panel-bg rounded-xl">${tableHtml}</table></div>`;
+      } else {
+        const text = await blobOrFile.text();
+        body.innerHTML = `<textarea id="previewEditor" class="w-full h-[58vh] p-3.5 rounded-xl elevated-bg border border-sub font-mono text-xs sm:text-sm focus:outline-none">${escapeHtml(text)}</textarea>`;
+        saveBtn.classList.remove('hidden');
+      }
+
+      openModal('previewModal');
+    }
+
+    async function savePreviewEdit() {
+      const editor = document.getElementById('previewEditor');
+      if (!editor || !state.previewEntry) return;
+      const content = editor.value;
+      try {
+        if (state.mode === 'os' && state.previewEntry.handle) {
+          const writable = await state.previewEntry.handle.createWritable();
+          await writable.write(content);
+          await writable.close();
+        } else {
+          const db = await openVfsDb();
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          const record = await new Promise((res, rej) => {
+            const req = store.get(state.previewEntry.path);
+            req.onsuccess = () => res(req.result);
+            req.onerror = () => rej(req.error);
+          });
+          if (record) {
+            record.content = content;
+            record.size = new Blob([content]).size;
+            record.updatedAt = Date.now();
+            store.put(record);
+          }
+          await new Promise((res, rej) => {
+            tx.oncomplete = res;
+            tx.onerror = rej;
+          });
+        }
+        showToast('ບັນທຶກໄຟລສຳເລັດແລ້ວ', 'success');
+        await loadDirectory();
+      } catch (err) {
+        showToast('ບັນທຶກບໍ່ສຳເລັດ: ' + err.message, 'error');
+      }
+    }
+
+    async function createFolder(name) {
+      if (state.mode === 'os' && state.osRootHandle) {
+        const dir = await resolveOsDirHandle(state.currentPath);
+        await dir.getDirectoryHandle(name, { create: true });
+      } else {
+        const parent = currentParentPath();
+        const path = buildEntryPath(parent, name);
+        const db = await openVfsDb();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({
+          path,
+          parentPath: parent,
+          name,
+          kind: 'directory',
+          size: 0,
+          updatedAt: Date.now(),
+        });
+        await new Promise((res, rej) => {
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        });
+      }
+      showToast(`ສ້າງໂຟນເດີ "${name}" ສຳເລັດ`, 'success');
+      await loadDirectory();
+    }
+
+    async function createTextFile(name, content) {
+      if (state.mode === 'os' && state.osRootHandle) {
+        const dir = await resolveOsDirHandle(state.currentPath);
+        const fh = await dir.getFileHandle(name, { create: true });
+        const writable = await fh.createWritable();
+        await writable.write(content);
+        await writable.close();
+      } else {
+        const parent = currentParentPath();
+        const path = buildEntryPath(parent, name);
+        const db = await openVfsDb();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({
+          path,
+          parentPath: parent,
+          name,
+          kind: 'file',
+          mime: 'text/plain',
+          content,
+          size: new Blob([content]).size,
+          updatedAt: Date.now(),
+        });
+        await new Promise((res, rej) => {
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        });
+      }
+      showToast(`ສ້າງໄຟລ "${name}" ສຳເລັດ`, 'success');
+      await loadDirectory();
+    }
+
+    async function uploadFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      for (const file of files) {
+        if (state.mode === 'os' && state.osRootHandle) {
+          const dir = await resolveOsDirHandle(state.currentPath);
+          const fh = await dir.getFileHandle(file.name, { create: true });
+          const writable = await fh.createWritable();
+          await writable.write(await file.arrayBuffer());
+          await writable.close();
+        } else {
+          const isText = file.type.startsWith('text/') || ['json', 'csv', 'md', 'js', 'html', 'css'].includes(getExtension(file.name));
+          const content = isText ? await file.text() : await file.arrayBuffer();
+          const parent = currentParentPath();
+          const path = buildEntryPath(parent, file.name);
+          const db = await openVfsDb();
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put({
+            path,
+            parentPath: parent,
+            name: file.name,
+            kind: 'file',
+            mime: file.type || 'application/octet-stream',
+            content,
+            size: file.size,
+            updatedAt: file.lastModified || Date.now(),
+          });
+          await new Promise((res, rej) => {
+            tx.oncomplete = res;
+            tx.onerror = rej;
+          });
+        }
+      }
+      showToast(`ອັບໂຫຼດ ${files.length} ໄຟລສຳເລັດ`, 'success');
+      await loadDirectory();
+    }
+
+    async function renameEntry(entry, newName) {
+      if (!newName || newName === entry.name) return;
+      if (state.mode === 'os') {
+        showToast('ການປ່ຽນຊື່ໂດຍກົງໃນໂໝດ OS ຂຶ້ນກັບບຣາວເຊີ; ກຳລັງໂຫຼດໃໝ່', 'info');
+        await loadDirectory();
+        return;
+      }
+      const db = await openVfsDb();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const record = await new Promise((res, rej) => {
+        const req = store.get(entry.path);
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+      if (record) {
+        const newPath = buildEntryPath(record.parentPath, newName);
+        store.delete(entry.path);
+        record.name = newName;
+        record.path = newPath;
+        record.updatedAt = Date.now();
+        store.put(record);
+      }
+      await new Promise((res, rej) => {
+        tx.oncomplete = res;
+        tx.onerror = rej;
+      });
+      showToast('ປ່ຽນຊື່ສຳເລັດ', 'success');
+      await loadDirectory();
+    }
+
+    async function moveEntryToFolder(entry, targetFolderName) {
+      if (state.mode === 'os') {
+        showToast('ການຍ້າຍໄຟລໃນໂໝດ OS ບໍ່ຮອງຮັບໃນບຣາວເຊີນີ້', 'info');
+        return;
+      }
+      const parent = currentParentPath();
+      const destParent = buildEntryPath(parent, targetFolderName);
+      const db = await openVfsDb();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const record = await new Promise((res, rej) => {
+        const req = store.get(entry.path);
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+      if (record) {
+        store.delete(entry.path);
+        record.parentPath = destParent;
+        record.path = buildEntryPath(destParent, record.name);
+        record.updatedAt = Date.now();
+        store.put(record);
+      }
+      await new Promise((res, rej) => {
+        tx.oncomplete = res;
+        tx.onerror = rej;
+      });
+      showToast(`ຍ້າຍ "${entry.name}" ໄປ "${targetFolderName}" ແລ້ວ`, 'success');
+      await loadDirectory();
+    }
+
+    async function deleteEntry(entry) {
+      if (state.mode === 'os' && state.osRootHandle) {
+        const dir = await resolveOsDirHandle(state.currentPath);
+        await dir.removeEntry(entry.name, { recursive: entry.kind === 'directory' });
+      } else {
+        const db = await openVfsDb();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        if (entry.kind === 'directory') {
+          const all = await new Promise((res, rej) => {
+            const req = store.getAll();
+            req.onsuccess = () => res(req.result || []);
+            req.onerror = () => rej(req.error);
+          });
+          for (const item of all) {
+            if (item.path === entry.path || item.path.startsWith(entry.path + '/')) {
+              store.delete(item.path);
+            }
+          }
+        } else {
+          store.delete(entry.path);
+        }
+        await new Promise((res, rej) => {
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        });
+      }
+      showToast(`ລົບ "${entry.name}" ແລ້ວ`, 'success');
+      await loadDirectory();
+    }
+
+    async function downloadEntry(entry) {
+      try {
+        let blob;
+        if (state.mode === 'os' && entry.handle) {
+          blob = await entry.handle.getFile();
+        } else {
+          const db = await openVfsDb();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const record = await new Promise((res, rej) => {
+            const req = tx.objectStore(STORE_NAME).get(entry.path);
+            req.onsuccess = () => res(req.result);
+            req.onerror = () => rej(req.error);
+          });
+          blob = new Blob([record?.content ?? ''], { type: record?.mime || 'application/octet-stream' });
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = entry.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) {
+        showToast('ດາວໂຫຼດບໍ່ສຳເລັດ: ' + err.message, 'error');
+      }
+    }
+
+    async function updateQuota() {
+      const pctEl = document.getElementById('quotaPct');
+      const barEl = document.getElementById('quotaBar');
+      const detailEl = document.getElementById('quotaDetail');
+      const headerQuota = document.getElementById('quotaText');
+      try {
+        if (navigator.storage && navigator.storage.estimate) {
+          const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+          const pct = quota > 0 ? Math.min(100, (usage / quota) * 100) : 0;
+          pctEl.textContent = `${pct.toFixed(1)}%`;
+          barEl.style.width = `${pct}%`;
+          const summary = `${formatSize(usage)} / ${formatSize(quota)}`;
+          detailEl.textContent = summary;
+          headerQuota.textContent = summary;
+        }
+      } catch {
+        detailEl.textContent = 'ບໍ່ສາມາດກວດສອບໄດ້';
+      }
+    }
+
+    // =========================================================================
+    // Modals & UI Event Listeners
+    // =========================================================================
+    function openModal(id) {
+      const backdrop = document.getElementById('modalBackdrop');
+      ['inputModal', 'confirmModal', 'previewModal'].forEach((m) => {
+        document.getElementById(m).classList.toggle('hidden', m !== id);
+      });
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+      state.modalAction = null;
+      state.deleteTarget = null;
+      state.previewEntry = null;
+    }
+
+    function openRenameModal(entry) {
+      state.modalAction = { type: 'rename', entry };
+      document.getElementById('inputModalTitle').textContent = 'ປ່ຽນຊື່';
+      document.getElementById('inputModalLabel').textContent = 'ຊື່ໃໝ່';
+      document.getElementById('inputModalField').value = entry.name;
+      document.getElementById('fileContentWrapper').classList.add('hidden');
+      openModal('inputModal');
+    }
+
+    function openDeleteModal(entry) {
+      state.deleteTarget = entry;
+      document.getElementById('confirmModalText').textContent = `ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລົບ "${entry.name}"?`;
+      openModal('confirmModal');
+    }
+
+    function closeSidebarMobile() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
+
+    document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.toggle('hidden');
+    });
+    document.getElementById('sidebarBackdrop').addEventListener('click', closeSidebarMobile);
+
+    document.getElementById('connectOsBtn').addEventListener('click', async () => {
+      if (typeof window.showDirectoryPicker !== 'function') {
+        showToast('ບຣາວເຊີນີ້ບໍ່ຮອງຮັບ File System Access API; ກຳລັງໃຊ້ໂໝດຈຳລອງ', 'info');
+        return;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        state.osRootHandle = handle;
+        state.mode = 'os';
+        state.currentPath = [];
+        document.getElementById('modeBadge').textContent = `ໂໝດເຄື່ອງ: ${handle.name}`;
+        document.getElementById('switchVirtualBtn').classList.remove('hidden');
+        showToast(`ເຊື່ອມຕໍ່ໂຟນເດີ "${handle.name}" ສຳເລັດ`, 'success');
+        await loadDirectory();
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showToast('ບໍ່ສາມາດເຊື່ອມຕໍ່ໂຟນເດີໄດ້: ' + err.message, 'error');
+        }
+      }
+    });
+
+    document.getElementById('switchVirtualBtn').addEventListener('click', async () => {
+      state.mode = 'virtual';
+      state.osRootHandle = null;
+      state.currentPath = [];
+      document.getElementById('modeBadge').textContent = 'ໂໝດຈຳລອງ (IndexedDB)';
+      document.getElementById('switchVirtualBtn').classList.add('hidden');
+      await loadDirectory();
+    });
+
+    document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const theme = btn.getAttribute('data-theme-btn');
+        document.body.setAttribute('data-theme', theme);
+        document.querySelectorAll('[data-theme-btn]').forEach((b) => b.classList.remove('ring-2', 'ring-white/80', 'opacity-100'));
+        btn.classList.add('ring-2', 'ring-white/80', 'opacity-100');
+      });
+    });
+
+    document.getElementById('newFolderBtn').addEventListener('click', () => {
+      state.modalAction = { type: 'folder' };
+      document.getElementById('inputModalTitle').textContent = 'ສ້າງໂຟນເດີໃໝ່';
+      document.getElementById('inputModalLabel').textContent = 'ຊື່ໂຟນເດີ';
+      document.getElementById('inputModalField').value = '';
+      document.getElementById('fileContentWrapper').classList.add('hidden');
+      openModal('inputModal');
+    });
+
+    document.getElementById('newFileBtn').addEventListener('click', () => {
+      state.modalAction = { type: 'file' };
+      document.getElementById('inputModalTitle').textContent = 'ສ້າງໄຟລຂໍ້ຄວາມໃໝ່';
+      document.getElementById('inputModalLabel').textContent = 'ຊື່ໄຟລ (ເຊັ່ນ: note.txt)';
+      document.getElementById('inputModalField').value = '';
+      document.getElementById('fileContentField').value = '';
+      document.getElementById('fileContentWrapper').classList.remove('hidden');
+      openModal('inputModal');
+    });
+
+    document.getElementById('inputModalCancel').addEventListener('click', closeModal);
+    document.getElementById('inputModalConfirm').addEventListener('click', async () => {
+      const val = document.getElementById('inputModalField').value.trim();
+      if (!val || !state.modalAction) return;
+      if (state.modalAction.type === 'folder') {
+        await createFolder(val);
+      } else if (state.modalAction.type === 'file') {
+        await createTextFile(val, document.getElementById('fileContentField').value);
+      } else if (state.modalAction.type === 'rename') {
+        await renameEntry(state.modalAction.entry, val);
+      }
+      closeModal();
+    });
+
+    document.getElementById('confirmCancel').addEventListener('click', closeModal);
+    document.getElementById('confirmDelete').addEventListener('click', async () => {
+      if (state.deleteTarget) {
+        await deleteEntry(state.deleteTarget);
+      }
+      closeModal();
+    });
+
+    document.getElementById('previewCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('previewSaveBtn').addEventListener('click', savePreviewEdit);
+    document.getElementById('previewDownloadBtn').addEventListener('click', () => {
+      if (state.previewEntry) downloadEntry(state.previewEntry);
+    });
+
+    document.getElementById('uploadInput').addEventListener('change', (e) => {
+      uploadFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderEntries();
+    });
+
+    document.getElementById('gridViewBtn').addEventListener('click', () => {
+      state.viewMode = 'grid';
+      document.getElementById('gridViewBtn').className = 'p-1.5 rounded-lg accent-soft accent-text';
+      document.getElementById('listViewBtn').className = 'p-1.5 rounded-lg text-sec hover:text-white';
+      renderEntries();
+    });
+
+    document.getElementById('listViewBtn').addEventListener('click', () => {
+      state.viewMode = 'list';
+      document.getElementById('listViewBtn').className = 'p-1.5 rounded-lg accent-soft accent-text';
+      document.getElementById('gridViewBtn').className = 'p-1.5 rounded-lg text-sec hover:text-white';
+      renderEntries();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadDirectory);
+
+    // Drag & drop upload onto dropZone
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (!state.draggedEntry) dropZone.classList.add('drag-over');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      if (e.dataTransfer?.files?.length) {
+        await uploadFiles(e.dataTransfer.files);
+      }
+    });
+
+    // Init
+    (async function init() {
+      await seedDefaultVfsIfEmpty();
+      await loadDirectory();
+    })();
+  </script>
+</body>
+</html>
